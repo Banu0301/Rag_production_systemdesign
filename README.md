@@ -1,129 +1,121 @@
+ 
+# BP | RAG Project Library
 
-<div align="center">
+<p align="center">
+  <img src="https://img.shields.io/badge/BP-RAG%20PROJECT-blue?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/AI-ENGINEERING-yellow?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Python-FastAPI-black?style=for-the-badge" />
+</p>
 
-<img src="assets/bp-rag-banner.svg" width="100%" alt="BP RAG Project Banner"/>
+<h3 align="center">Internal RAG: One Application. Six Production Layers.</h3>
 
-# BP | RAG PROJECT LIBRARY
-
-### Internal RAG: One Application. Six Production Layers.
-
-**SYSTEM DESIGN · RAG · PRODUCTION ENGINEERING**
-
-<img src="https://img.shields.io/badge/AI-ENGINEERING-FFD600?style=for-the-badge&labelColor=000000"/>
-<img src="https://img.shields.io/badge/FASTAPI-BACKEND-1455D9?style=for-the-badge&labelColor=000000"/>
-<img src="https://img.shields.io/badge/RAG-ARCHITECTURE-FFD600?style=for-the-badge&labelColor=000000"/>
-
-**By Banu Priya P | AI Engineer**
-
-</div>
+<p align="center">
+  <b>System Design · Retrieval-Augmented Generation · Production Engineering</b>
+</p>
 
 ---
 
-# 01. WHAT IT DOES
+## BP — Project Overview
 
-An enterprise AI assistant that answers employee questions using approved company documents, provides source citations, and ensures every user can access only the information permitted for their group.
+**By Banu Priya P | AI Engineer**
 
-### ONE APPLICATION. TWO FLOWS.
+An internal enterprise AI assistant that answers employee questions using approved company documents, provides source citations, and ensures users can access only the information permitted for their groups.
 
-<table>
-<tr>
-<td width="50%" bgcolor="#1455D9">
-<h3 align="center" style="color:white">01. INGEST</h3>
-<p align="center" style="color:white">Upload → Process → Chunk → Embed → Index</p>
-</td>
-<td width="50%" bgcolor="#FFD600">
-<h3 align="center">02. ASK</h3>
-<p align="center">Authenticate → Retrieve → Rerank → Generate</p>
-</td>
-</tr>
-</table>
+**One application. Two flows.**
 
-## The Problem
+- **INGEST:** Upload, process, chunk, embed, and index documents.
+- **ASK:** Authenticate, retrieve relevant information, rerank, and generate cited answers.
 
-Employees lose hours searching through policies, invoices, manuals, and internal documents.
+The goal is simple: deliver accurate, secure, and auditable answers without hallucinating information.
 
-- Keyword search misses semantic meaning.
-- General chatbots can generate unsupported answers.
+---
+
+## 01. What It Does
+
+### The Problem
+
+Employees spend hours searching through company policies, invoices, manuals, and internal documents.
+
+- Traditional keyword search misses semantic meaning.
+- General-purpose chatbots can generate unsupported answers.
 - Sensitive documents require strict access control.
-- Organizations need traceable responses.
+- Teams need traceable and auditable responses.
 
-## The Solution
+### The Solution
 
 Ask questions in plain English and receive:
 
-- Context-grounded answers.
+- Short, context-grounded answers.
 - Citations pointing to original document chunks.
 - Group-based document permissions.
 - An honest "I don't know" when confidence is insufficient.
 
 ---
 
-# 02. SYSTEM ARCHITECTURE
-
-## Six Production Layers
+## 02. System Architecture — Six Production Layers
 
 Each layer has one responsibility.
 
 | Layer | Technology | Responsibility |
 |---|---|---|
-| Edge | Nginx | TLS, IP rate limits, request size caps, security headers |
-| Application | FastAPI | JWT authentication, user limits, caching, audit logs |
-| Retrieval | Qdrant | BM25 + HNSW hybrid search and permission filtering |
-| State | Redis + PostgreSQL | Cache, counters, queues, users, audit logs |
-| Async | Ingest Worker | Chunking, embeddings, document indexing |
-| Observability | Prometheus + Grafana | Latency, metrics, health monitoring |
+| Edge | Nginx | TLS, IP rate limiting, request size limits, security headers |
+| Application | FastAPI | JWT authentication, user rate limits, answer cache, audit logging |
+| Retrieval | Qdrant | BM25 + HNSW hybrid search with permission filtering |
+| State | Redis + PostgreSQL | Cache, counters, queues, users, audit logs, feedback |
+| Async Processing | Ingest Worker | Chunking, embeddings, document indexing |
+| Observability | Prometheus + Grafana | Latency, health checks, metrics, system monitoring |
 
-## Architecture Flow
+### Architecture Flow
 
 ```text
-                  EMPLOYEE
-                     |
-                     v
-                NGINX GATEWAY
-                     |
-                     v
-                FASTAPI SERVER
-                     |
-             +-------+-------+
-             |               |
-             v               v
-          JWT AUTH       REDIS CACHE
-             |               |
-             +-------+-------+
-                     |
-                     v
-              HYBRID RETRIEVAL
-                     |
-              +------+------+
-              |             |
-              v             v
-             BM25          HNSW
-              |             |
-              +------+------+
-                     |
-                     v
-                  RRF MERGE
-                     |
-                     v
-              CROSS-ENCODER
-                 RERANKER
-                     |
-                     v
-               CONFIDENCE GATE
-                     |
-                     v
-                 LLM ANSWER
-                     |
-                     v
-               CITATIONS + AUDIT
-                     |
-                     v
-                  RESPONSE
+                 EMPLOYEE
+                    |
+                    v
+              NGINX GATEWAY
+                    |
+                    v
+              FASTAPI SERVER
+                    |
+          +---------+---------+
+          |                   |
+          v                   v
+     JWT AUTH             REDIS CACHE
+          |                   |
+          +---------+---------+
+                    |
+                    v
+             HYBRID RETRIEVAL
+                    |
+           +--------+--------+
+           |                 |
+           v                 v
+         BM25              HNSW
+           |                 |
+           +--------+--------+
+                    |
+                    v
+                RRF MERGE
+                    |
+                    v
+             CROSS-ENCODER
+                RERANKER
+                    |
+                    v
+             CONFIDENCE GATE
+                    |
+                    v
+               LLM ANSWER
+                    |
+                    v
+           CITATIONS + AUDIT
+                    |
+                    v
+                RESPONSE
 ```
 
 ---
 
-# 03. ONE QUESTION — EIGHT STEPS
+## 03. One Question — Eight Steps
 
 What happens between clicking Send and receiving an answer?
 
@@ -133,66 +125,58 @@ What happens between clicking Send and receiving an answer?
 | 02 | Authentication | JWT verification and user request limits |
 | 03 | Cache | Checks question, user groups, and corpus version |
 | 04 | Hybrid Search | BM25 and HNSW retrieve top 50 results each |
-| 05 | RRF Merge | Combines both result lists using rank |
-| 06 | Reranking | Cross-encoder selects the best 5 chunks |
-| 07 | Confidence Gate | Low confidence returns "I don't know" |
-| 08 | LLM Answer | Generates a grounded answer with citations |
+| 05 | RRF Merge | Combines search results using reciprocal rank fusion |
+| 06 | Reranking | Cross-encoder evaluates candidates and selects the best 5 |
+| 07 | Confidence Gate | Low-confidence results return "I don't know" |
+| 08 | LLM Answer | Generates a grounded response with [1], [2] citations |
 
----
+### Why These Decisions?
 
-# 04. WHY IT IS BUILT THIS WAY
+**BM25 + HNSW — Hybrid Retrieval**
 
-### BM25 + HNSW — TWO SEARCH ENGINES
+- BM25 identifies exact codes, names, and keywords.
+- HNSW identifies semantic meaning and related concepts.
+- Combining both improves retrieval coverage.
 
-BM25 finds exact keywords, codes, and names.
+**Permission Filtering — Security by Design**
 
-HNSW finds semantic meaning and related concepts.
+Access restrictions are applied inside the retrieval query. Unauthorized chunks are never passed into the LLM context.
 
-Both work together to improve retrieval coverage.
+**Group-Aware Cache — Isolation**
 
-### PERMISSION FILTER — SECURITY BY DESIGN
+Cache keys include the user's groups and corpus version. One team's cached response cannot be served to another team.
 
-Access restrictions are applied inside the retrieval query.
-
-Unauthorized chunks are never passed into the LLM context.
-
-### GROUP-AWARE CACHE — ISOLATION
-
-Cache keys include the question, user groups, and corpus version.
-
-One team's cached answer is never served to another team.
-
-### CONFIDENCE THRESHOLD — SAFE FAILURE
+**Confidence Threshold — Safe Failure**
 
 If the top retrieval score falls below the configured threshold of 0.3, the system skips LLM generation and returns "I don't know".
 
-### SEMAPHORE — LOAD MANAGEMENT
+**Semaphore — Load Management**
 
 Excessive concurrent requests receive HTTP 503 with Retry-After instead of overwhelming the application.
 
-### STABLE IDS — IDEMPOTENT INGESTION
+**Stable IDs — Idempotent Ingestion**
 
 Uploading the same document twice should not create duplicate indexed records.
 
 ---
 
-# 05. BUILD IT IN THE RIGHT ORDER
+## 04. Build It in the Right Order
 
-| Stage | Implementation | Why |
+| Stage | Implementation | Why It Matters |
 |---|---|---|
 | 01 | Chunk and Index | Split documents into searchable pieces of approximately 900 characters |
 | 02 | Hybrid Search | Combine keyword and semantic retrieval |
-| 03 | RRF Merge | Combine rankings without comparing incompatible scores |
-| 04 | Reranking | Select the most relevant five chunks |
+| 03 | RRF Merge | Combine result rankings without comparing incompatible scores |
+| 04 | Reranking | Use a cross-encoder to select the most relevant five chunks |
 | 05 | Confidence Gate | Reject unreliable retrieval results |
 | 06 | Cited Generation | Generate answers grounded in retrieved context |
-| 07 | Permission Filtering | Prevent unauthorized retrieval |
-| 08 | Cache and Rate Limits | Reduce latency and cost |
-| 09 | Evaluation | Measure Recall@k and faithfulness |
+| 07 | Permission Filtering | Prevent unauthorized document retrieval |
+| 08 | Cache and Rate Limits | Reduce latency, cost, and abuse |
+| 09 | Evaluation | Measure Recall@k and faithfulness against known questions |
 
 ---
 
-# 06. WHAT IS A CITATION?
+## 05. What Is a Citation?
 
 A citation connects an answer to the exact document chunk supporting its claim.
 
@@ -208,76 +192,45 @@ Up to 6 unused days can be carried forward [1].
 
 **Sources:**
 
-```text
-[1] hr/leave.md
-    Chunk: 0
-    Score: 0.93
-```
+- [1] `hr/leave.md` — Chunk 0 — Score: 0.93
 
 ### Why Citations Matter
 
 - Employees can verify answers quickly.
 - Developers can trace incorrect responses.
-- Auditors can inspect original sources.
+- Auditors can inspect the original source.
 - Unsupported claims become easier to identify.
 
 ### How the Code Handles Citations
 
-1. `build_context` numbers every retrieved chunk.
-2. Each chunk includes its source filename.
+1. `build_context` numbers retrieved chunks.
+2. Every chunk includes its source filename.
 3. The system prompt requires source references.
-4. The API returns a sources list containing number, file, chunk, and score.
+4. The API returns a structured sources list containing the number, file, chunk, and score.
 
 ---
 
-# 07. STAFF ENGINEER'S PERSPECTIVE
+## 06. Staff Engineer's Perspective
 
-<div align="center">
+### Retrieval Beats the Model
 
-<table>
-<tr>
-<td bgcolor="#FFD600">
+If the correct document chunk never reaches the prompt, even the best LLM cannot generate the correct answer.
 
-**RETRIEVAL BEATS THE MODEL**
-
-If the correct chunk never reaches the prompt, even the best LLM cannot generate the correct answer.
-
-</td>
-</tr>
-<tr>
-<td bgcolor="#1455D9">
-
-**FAILING SAFELY IS A FEATURE**
+### Failing Safely Is a Feature
 
 "I don't know" is better than a confident but incorrect answer.
 
-</td>
-</tr>
-<tr>
-<td bgcolor="#FFD600">
+### Security Lives in the Query
 
-**SECURITY LIVES IN THE QUERY**
+Permission filters, cache isolation, and audit logs must be part of the architecture from the beginning.
 
-Permission filters, cache isolation, and audit logs must be part of the architecture.
+### Measure Before Tuning
 
-</td>
-</tr>
-<tr>
-<td bgcolor="#1455D9">
-
-**MEASURE BEFORE TUNING**
-
-Evaluate every change against a golden question set. Track Recall@k and faithfulness.
-
-</td>
-</tr>
-</table>
-
-</div>
+Evaluate every major change against a golden question set. Track Recall@k and faithfulness before releasing updates.
 
 ---
 
-# 08. PROJECT STRUCTURE
+## 07. Project Structure
 
 ```text
 BP-RAG/
@@ -285,11 +238,11 @@ BP-RAG/
 ├── core/
 │   ├── rag.py          # Hybrid search, reranking, LLM
 │   ├── ingest.py       # Chunking, embeddings, indexing
-│   ├── api.py          # API endpoints, limits, cache
-│   ├── auth.py         # Scrypt + JWT authentication
-│   ├── cache.py        # Redis cache + limiter
+│   ├── api.py          # API endpoints, limits, caching
+│   ├── auth.py         # Scrypt password hashing + JWT
+│   ├── cache.py        # Redis cache + rate limiter
 │   ├── db.py           # PostgreSQL tables
-│   └── tasks.py        # Background worker
+│   └── tasks.py        # Background ingestion worker
 │
 ├── scripts/
 │   └── create_user.py
@@ -310,24 +263,23 @@ BP-RAG/
 
 ---
 
-# 09. RUN THE PROJECT
+## 08. Run the Project
 
-## Prerequisites
+### Prerequisites
 
-- Python
 - Docker
 - Docker Compose
 - Git
-- Required LLM provider credentials
+- API credentials required by the configured LLM provider
 
-### STEP 01 — Clone Repository
+### Step 1 — Clone the Repository
 
 ```bash
 git clone <YOUR_REPOSITORY_URL>
 cd BP-RAG
 ```
 
-### STEP 02 — Configure Environment
+### Step 2 — Configure Environment Variables
 
 ```bash
 cp .env.example .env
@@ -337,7 +289,7 @@ Update `.env` with the required credentials and configuration.
 
 Never commit `.env` or production secrets to GitHub.
 
-### STEP 03 — Start the Application
+### Step 3 — Start the Application
 
 ```bash
 docker compose up -d --build
@@ -345,14 +297,14 @@ docker compose up -d --build
 
 The first startup may take additional time to download models and initialize services.
 
-### STEP 04 — Create Admin User
+### Step 4 — Create an Admin User
 
 ```bash
 docker compose exec api python \
   scripts/create_user.py admin --role admin --groups hr
 ```
 
-### STEP 05 — Authenticate
+### Step 5 — Authenticate
 
 ```bash
 curl localhost/api/auth/login \
@@ -362,7 +314,7 @@ curl localhost/api/auth/login \
 
 Use the returned access token for authenticated requests.
 
-### STEP 06 — Ask a Question
+### Step 6 — Ask a Question
 
 ```bash
 curl localhost/api/ask \
@@ -371,36 +323,36 @@ curl localhost/api/ask \
   -d '{"question":"How many paid leaves?"}'
 ```
 
-### STEP 07 — Upload Documents
+### Step 7 — Upload Documents
+
+Upload documents through the ingestion flow.
 
 The folder name represents the access group.
 
-| Folder | Access |
-|---|---|
-| hr | HR team |
-| finance | Finance team |
-| public | Everyone |
+- `hr` — HR team documents.
+- `finance` — Finance team documents.
+- `public` — Documents accessible to everyone.
 
 ---
 
-# 10. PRODUCTION READINESS
+## 09. Production Readiness
 
-## Implemented in the Codebase
+### Implemented in the Codebase
 
-- Full RAG implementation and system design.
-- Hybrid retrieval architecture.
-- Evaluation script and tests.
-- Docker Compose configuration.
-- Monitoring configuration.
+- Full RAG implementation and system design
+- Hybrid retrieval architecture
+- Evaluation script and tests
+- Docker Compose stack
+- Monitoring configuration
 
-## Before Real Enterprise Deployment
+### Before Real Enterprise Deployment
 
-- Configure and validate production TLS.
+- Configure and validate a production TLS certificate.
 - Integrate company SSO.
 - Define audit-log retention policies.
 - Complete end-to-end deployment testing.
 
-## Not Yet Implemented
+### Not Yet Implemented
 
 - Streaming answers.
 - Document deletion endpoint.
@@ -410,22 +362,23 @@ The folder name represents the access group.
 
 ---
 
-# 11. TECHNOLOGY STACK
+## 10. Technology Stack
 
-<div align="center">
-
-<img src="https://skillicons.dev/icons?i=python,fastapi,docker,postgres,redis,nginx,grafana"/>
-
-<br/><br/>
-
-<img src="https://img.shields.io/badge/Qdrant-Vector%20Database-1455D9?style=for-the-badge"/>
-<img src="https://img.shields.io/badge/Prometheus-Monitoring-FFD600?style=for-the-badge&labelColor=000000"/>
-
-</div>
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" />
+  <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" />
+  <img src="https://img.shields.io/badge/Qdrant-DC382D?style=flat-square" />
+  <img src="https://img.shields.io/badge/Redis-black?style=flat-square&logo=redis&logoColor=yellow" />
+  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" />
+  <img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white" />
+  <img src="https://img.shields.io/badge/Nginx-009639?style=flat-square&logo=nginx&logoColor=white" />
+  <img src="https://img.shields.io/badge/Prometheus-E6522C?style=flat-square&logo=prometheus&logoColor=white" />
+  <img src="https://img.shields.io/badge/Grafana-F46800?style=flat-square&logo=grafana&logoColor=white" />
+</p>
 
 ---
 
-# 12. ENGINEERING PRINCIPLES
+## 11. Engineering Principles
 
 | Principle | Objective |
 |---|---|
@@ -435,22 +388,24 @@ The folder name represents the access group.
 | Performance | Cache responses and control concurrency |
 | Traceability | Provide citations and audit records |
 | Scalability | Separate ingestion from question answering |
-| Observability | Monitor latency, errors, and health |
+| Observability | Monitor latency, errors, and system health |
 
 ---
 
-<div align="center">
+## About
 
-# BP | BUILT WITH ENGINEERING DISCIPLINE.
+**BP — RAG Project Library**
 
-### From document ingestion to secure, cited answers.
+An engineering-focused implementation of an enterprise Retrieval-Augmented Generation system.
 
-**Banu Priya P**
+**Author:** Banu Priya P  
+**Role:** AI Engineer  
+**Focus:** AI Engineering · Backend Systems · RAG · LLM Architecture
 
-AI Engineer · Backend Systems · RAG · LLM Architecture
+---
 
-<img src="https://img.shields.io/badge/BLUE-1455D9-1455D9?style=flat-square"/>
-<img src="https://img.shields.io/badge/YELLOW-FFD600-FFD600?style=flat-square"/>
-<img src="https://img.shields.io/badge/BLACK-000000-000000?style=flat-square"/>
-
-</div>
+<p align="center">
+  <b>BUILT WITH ENGINEERING DISCIPLINE.</b>
+  <br/>
+  <sub>From document ingestion to secure, cited answers.</sub>
+</p>
