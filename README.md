@@ -1,3 +1,22 @@
+
+<div align="center" style="background-color:#1455D9; padding:35px; border-radius:12px;">
+
+  <h1 style="color:#FFD600;">BP | RAG PROJECT LIBRARY</h1>
+
+  <h3 style="color:#FFFFFF;">
+    Enterprise Retrieval-Augmented Generation
+  </h3>
+
+  <p style="color:#FFFFFF;">
+    One Application. Two Flows. Six Production Layers.
+  </p>
+
+  <p>
+    <img src="https://img.shields.io/badge/AI-ENGINEERING-FFD600?style=for-the-badge&labelColor=111111">
+    <img src="https://img.shields.io/badge/RAG-PRODUCTION-1455D9?style=for-the-badge&labelColor=FFD600">
+  </p>
+
+</div>
  
 # BP | RAG Project Library
 
