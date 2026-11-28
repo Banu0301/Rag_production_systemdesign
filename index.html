@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Internal RAG: one app, six production layers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+
+<header class="bar">
+  <div class="logo" aria-hidden="true">BP</div>
+  <b>RAG Project Library</b>
+  <a class="btn" href="#run">Run it</a>
+</header>
+
+<main>
+  <!-- hero -->
+  <svg class="art" viewBox="0 0 300 150" role="img" aria-label="Two flows: ingest documents on the left, answer questions on the right">
+    <rect x="6" y="10" width="64" height="40" rx="8" fill="#000"/>
+    <rect x="80" y="10" width="64" height="40" rx="8" fill="none" stroke="#000" stroke-width="3"/>
+    <path d="M38 52v30m-5-6 5 6 5-6M112 52v30m-5-6 5 6 5-6" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="6" y="88" width="138" height="48" rx="10" fill="#fff"/>
+    <path d="M26 112h98" stroke="#ff8a3d" stroke-width="3" stroke-linecap="round"/>
+    <path d="M158 6v138" stroke="#000" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>
+    <circle cx="190" cy="30" r="14" fill="none" stroke="#000" stroke-width="3"/>
+    <circle cx="232" cy="30" r="16" fill="#000"/>
+    <circle cx="274" cy="30" r="14" fill="none" stroke="#000" stroke-width="3"/>
+    <path d="M204 30h12M248 30h12" stroke="#000" stroke-width="3"/>
+    <path d="M232 76V52m-6 7 6-7 6 7" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="170" y="88" width="118" height="48" rx="10" fill="none" stroke="#000" stroke-width="3"/>
+    <path d="M190 112h78" stroke="#000" stroke-width="3"/>
+    <circle cx="190" cy="112" r="5" fill="#000"/><circle cx="229" cy="112" r="5" fill="#000"/><circle cx="268" cy="112" r="5" fill="#000"/>
+  </svg>
+  <p class="cap">one app, two flows: ingest and ask</p>
+
+  <div><span class="pill">GUIDE</span></div>
+  <p class="meta">System design · RAG · Production build · 12 min read</p>
+
+  <h1>Internal RAG: one app, six production layers.</h1>
+
+  <p class="lede">An assistant that answers employee questions from company documents, with citations, and shows each person only what their group may see. Here is the full design, the request flow, and how to run it.</p>
+
+  <div class="by">
+    <div class="logo" aria-hidden="true">BP</div>
+    <span>By <b>Banu Priya P</b>, AI Engineer</span>
+  </div>
+
+  <!-- what it does -->
+  <section id="what">
+    <h2>What it does</h2>
+    <div class="grid two">
+      <div class="card"><h3>The problem</h3><p>Staff lose hours searching policies, invoices and manuals. Plain keyword search misses meaning, and chat tools make things up.</p></div>
+      <div class="card"><h3>The answer</h3><p>Ask in plain words. Get a short answer built only from approved documents, with source citations, or an honest “I don’t know”.</p></div>
+    </div>
+  </section>
+
+  <!-- architecture -->
+  <section id="architecture">
+    <h2>System design: six layers</h2>
+    <p class="sub">Each layer has one job. Read it top to bottom, the way a request travels.</p>
+    <div class="stack">
+      <div class="layer"><h3>Edge: Nginx gateway</h3><span>TLS, per-IP rate limit, request size cap, security headers.</span></div>
+      <div class="layer"><h3>App: FastAPI</h3><span>JWT login, per-user rate limit, answer cache, audit log, load shedding.</span></div>
+      <div class="layer"><h3>Retrieval: Qdrant</h3><span>BM25 keyword index plus HNSW vector index, with the permission filter inside the search.</span></div>
+      <div class="layer"><h3>State: Redis and Postgres</h3><span>Redis holds cache, rate counters and the job queue. Postgres holds users, audit log and feedback.</span></div>
+      <div class="layer"><h3>Async: ingest worker</h3><span>Reads uploads from the queue, then chunks, embeds and indexes them.</span></div>
+      <div class="layer"><h3>Ops: Prometheus and Grafana</h3><span>Latency, outcomes, health probes at /health and /ready.</span></div>
+    </div>
+  </section>
+
+  <!-- flow -->
+  <section id="flow">
+    <h2>One question, eight steps</h2>
+    <p class="sub">What happens between “Send” and the answer.</p>
+    <ol class="flow">
+      <li><strong>Gateway check</strong><span>Per-IP rate limit and size cap at Nginx.</span></li>
+      <li><strong>Auth and user limit</strong><span>Verify the JWT, then count the user’s requests in Redis (30 per minute).</span></li>
+      <li><strong>Cache lookup</strong><span>Key = question + the user’s groups + corpus version. A hit returns at once.</span></li>
+      <li><strong>Hybrid search</strong><span>BM25 and HNSW each fetch the top 50, filtered to the user’s groups. Cast a wide net for recall.</span></li>
+      <li><strong>RRF merge</strong><span>Combine both lists by rank, not score. Documents found by both rise to the top.</span></li>
+      <li><strong>Cross-encoder rerank</strong><span>Read query and chunk together, keep the best 5. Strict pass for precision.</span></li>
+      <li><strong>Confidence gate</strong><span>Top score under 0.3?
+        <div class="stop">Answer “I don’t know” and skip the LLM. No guess, no cost.</div></span></li>
+      <li><strong>LLM answer</strong><span>Answer only from the context, with [1] [2] citations. Cache it, write the audit row, update metrics.</span></li>
+    </ol>
+  </section>
+
+  <!-- decisions -->
+  <section id="why">
+    <h2>Why it is built this way</h2>
+    <div class="grid two why">
+      <div class="card"><span class="tag">BM25 + HNSW</span><h3>Two searches</h3><p>BM25 is exact on codes and names. HNSW understands meaning. Each catches what the other misses.</p></div>
+      <div class="card"><span class="tag">Filter in query</span><h3>Safe by construction</h3><p>Restricted chunks are never retrieved, so they can never leak into a prompt.</p></div>
+      <div class="card"><span class="tag">Cache by group</span><h3>No cross-team answers</h3><p>One team’s cached answer is never served to another. Any new upload invalidates the cache.</p></div>
+      <div class="card"><span class="tag">Threshold</span><h3>Safe failure</h3><p>Low confidence means “I don’t know” instead of a confident wrong answer.</p></div>
+      <div class="card"><span class="tag">Semaphore</span><h3>Load shedding</h3><p>Too many heavy requests get a 503 with Retry-After instead of a crash.</p></div>
+      <div class="card"><span class="tag">Stable IDs</span><h3>Idempotent ingest</h3><p>Uploading a document twice never creates duplicates.</p></div>
+    </div>
+  </section>
+
+  <!-- build order -->
+  <section id="build">
+    <h2>Build it in this order</h2>
+    <p class="sub">Each step fixes a problem the step before it leaves open. Skip one and you will feel it.</p>
+    <ol class="flow">
+      <li><strong>Chunk and index</strong><span><b>What:</b> split documents into pieces of about 900 characters and store them.<br><b>Why:</b> a model cannot read 500 pages per question. Small pieces are searchable.</span></li>
+      <li><strong>Search two ways</strong><span><b>What:</b> keyword search (BM25) plus meaning search (HNSW vectors).<br><b>Why:</b> keywords find exact codes like INV-2045. Meaning finds “money-back rules” for “refund policy”.</span></li>
+      <li><strong>Merge with RRF</strong><span><b>What:</b> combine both lists by rank position.<br><b>Why:</b> BM25 and vector scores sit on different scales. Ranks can be compared.</span></li>
+      <li><strong>Rerank</strong><span><b>What:</b> a cross-encoder reads the question and each chunk together, keeps the best 5.<br><b>Why:</b> search is wide for recall. Reranking is strict for precision.</span></li>
+      <li><strong>Confidence gate</strong><span><b>What:</b> if the best score is low, answer “I don’t know”.<br><b>Why:</b> a confident wrong answer does more harm than no answer, and skipping the LLM saves cost.</span></li>
+      <li><strong>Answer with citations</strong><span><b>What:</b> the LLM answers only from the 5 chunks and tags each claim.<br><b>Why:</b> readers can check every claim. See the next section.</span></li>
+      <li><strong>Permissions inside the search</strong><span><b>What:</b> filter by the user’s group during retrieval.<br><b>Why:</b> a chunk that is never retrieved can never leak. Filtering afterwards is too late.</span></li>
+      <li><strong>Cache and rate limits</strong><span><b>What:</b> Redis cache keyed by question and group, plus per-user limits.<br><b>Why:</b> lower cost and latency, and one team never sees another team’s cached answer.</span></li>
+      <li><strong>Measure</strong><span><b>What:</b> 50 to 100 real questions with known answers. Track Recall@k and faithfulness.<br><b>Why:</b> without numbers you are guessing whether a change helped.</span></li>
+    </ol>
+  </section>
+
+  <!-- citations -->
+  <section id="citations">
+    <h2>What is a citation?</h2>
+    <p class="sub">A citation is a tag that points from each claim in the answer back to the exact document chunk it came from.</p>
+<pre>Q: How many paid leaves do I get?
+
+A: You get 18 paid leaves per year [1].
+   Up to 6 unused days carry forward [1].
+
+Sources
+[1] hr/leave.md  (chunk 0, score 0.93)</pre>
+    <div class="grid two" style="margin-top:14px">
+      <div class="card"><h3>Why it matters</h3><p>The reader verifies an answer in seconds. You can audit a wrong answer by opening its source. A claim with no tag is a warning sign.</p></div>
+      <div class="card"><h3>How the code does it</h3><p>build_context numbers every chunk [n] with its file. The system prompt requires the model to cite. The API returns a sources list with n, file, chunk and score.</p></div>
+    </div>
+  </section>
+
+  <!-- staff lessons -->
+  <section id="lessons">
+    <h2>Staff-engineer view</h2>
+    <div class="grid two">
+      <div class="card"><h3>Retrieval beats the model</h3><p>If the right chunk never reaches the prompt, no LLM can save the answer. Fix search first.</p></div>
+      <div class="card"><h3>Failing safely is a feature</h3><p>“I don’t know” builds trust. Wrong answers destroy it.</p></div>
+      <div class="card"><h3>Security lives in the query</h3><p>Permission filters, cache keys and audit logs are designed in, not added later.</p></div>
+      <div class="card"><h3>Measure before tuning</h3><p>Run the golden set on every change. Block the release if recall or faithfulness drops.</p></div>
+    </div>
+  </section>
+
+  <!-- files -->
+  <section id="files">
+    <h2>The code, file by file</h2>
+<pre><span class="c"># core</span>
+rag.py        hybrid search, rerank, LLM
+ingest.py     chunk, embed, index
+api.py        endpoints, limits, cache
+auth.py       scrypt + JWT
+cache.py      Redis cache + limiter
+db.py         Postgres tables
+tasks.py      worker job
+
+<span class="c"># infra</span>
+docker-compose.yml  Dockerfile
+nginx/  prometheus/  grafana/
+
+<span class="c"># quality</span>
+eval.py  golden.jsonl  tests/</pre>
+  </section>
+
+  <!-- run -->
+  <section id="run">
+    <h2>Run it</h2>
+    <ol class="flow">
+      <li><strong>Set secrets</strong><span>Copy <code>.env.example</code> to <code>.env</code> and fill every value.</span></li>
+      <li><strong>Start the stack</strong><span>First start downloads the models; give it about two minutes.</span></li>
+      <li><strong>Create an admin</strong><span>Run the user script inside the api container.</span></li>
+      <li><strong>Upload a document</strong><span>The folder name is the access group. <code>public</code> means everyone.</span></li>
+      <li><strong>Ask a question</strong><span>Log in, then call <code>/api/ask</code> with the token.</span></li>
+    </ol>
+<pre>docker compose up -d --build
+
+docker compose exec api python \
+  scripts/create_user.py admin --role admin --groups hr
+
+curl localhost/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"..."}'
+
+curl localhost/api/ask \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"question":"How many paid leaves?"}'</pre>
+  </section>
+
+  <!-- status -->
+  <section id="status">
+    <h2>Honest status</h2>
+    <div class="status">
+      <div class="card"><h3>Done</h3><ul><li>Full code and system design</li><li>Eval script and tests</li><li>Compose stack with monitoring</li></ul></div>
+      <div class="card"><h3>Before real company use</h3><ul><li>Add a TLS certificate</li><li>Switch to company SSO</li><li>Set audit-log retention</li></ul></div>
+      <div class="card dark"><h3>Not built yet</h3><ul><li>Streaming answers</li><li>Document delete endpoint</li><li>Full run test: the stack has not been run end to end yet</li></ul></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Internal RAG guide</span>
+    <span>FastAPI · Qdrant · Redis · Postgres · Nginx</span>
+  </footer>
+</main>
+</body>
+</html>
